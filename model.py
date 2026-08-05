@@ -114,9 +114,8 @@ class FootTrackModelPipeline:
             'all_models': self.models
         }
 
-        save_path = 'model_pipeline.pkl'
-        if os.path.exists('D:\\FootTrack_AI'):
-            save_path = os.path.join('D:\\FootTrack_AI', 'model_pipeline.pkl')
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        save_path = os.path.join(base_dir, 'model_pipeline.pkl')
 
         with open(save_path, 'wb') as f:
             pickle.dump(pipeline_artifact, f)

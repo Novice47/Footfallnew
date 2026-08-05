@@ -189,9 +189,8 @@ def compile_real_dataset():
     df[FEATURE_COLUMNS] = imputed_features
 
     # Save to footfall_real_dataset.csv
-    output_path = 'footfall_real_dataset.csv'
-    if os.path.exists('D:\\FootTrack_AI'):
-        output_path = os.path.join('D:\\FootTrack_AI', 'footfall_real_dataset.csv')
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    output_path = os.path.join(base_dir, 'footfall_real_dataset.csv')
     
     df.to_csv(output_path, index=False)
     print(f"Successfully compiled real dataset with {len(df)} records saved to {output_path}!")

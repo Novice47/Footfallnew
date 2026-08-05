@@ -6,23 +6,35 @@ from flask import Flask, render_template, request, jsonify
 
 app = Flask(__name__, template_folder='templates', static_folder='static')
 
-MODEL_PATH = 'model_pipeline.pkl'
-DATASET_PATH = 'footfall_real_dataset.csv'
-
-if os.path.exists('D:\\FootTrack_AI'):
-    MODEL_PATH = os.path.join('D:\\FootTrack_AI', 'model_pipeline.pkl')
-    DATASET_PATH = os.path.join('D:\\FootTrack_AI', 'footfall_real_dataset.csv')
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_PATH = os.path.join(BASE_DIR, 'model_pipeline.pkl')
+DATASET_PATH = os.path.join(BASE_DIR, 'footfall_real_dataset.csv')
 
 pipeline_artifact = None
 
 def load_pipeline():
     global pipeline_artifact
     if os.path.exists(MODEL_PATH):
-        with open(MODEL_PATH, 'rb') as f:
-            pipeline_artifact = pickle.load(f)
-            print(f"Loaded model pipeline from {MODEL_PATH}")
-    else:
-        print(f"Warning: {MODEL_PATH} not found. Please run train.py first.")
+        try:
+            with open(MODEL_PATH, 'rb') as f:
+                pipeline_artifact = pickle.load(f)
+                print(f"Loaded model pipeline from {MODEL_PATH}")
+                return
+        except Exception as e:
+            print(f"Warning: Could not unpickle model pipeline due to scikit-learn version differences ({e}). Auto-retraining model on host...")
+
+    try:
+        from data_ingestion import compile_real_dataset
+        from model import FootTrackModelPipeline
+
+        if not os.path.exists(DATASET_PATH):
+            compile_real_dataset()
+
+        pipeline = FootTrackModelPipeline(dataset_path=DATASET_PATH)
+        pipeline_artifact = pipeline.train_and_evaluate()
+        print("Successfully auto-retrained and loaded model pipeline on host environment!")
+    except Exception as err:
+        print(f"Error auto-retraining model pipeline: {err}")
 
 # 10 UNESCO Sites Metadata & Coordinates
 UNESCO_SITES = [
