@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FootTrack AI - UNESCO World Heritage Site Footfall Intelligence</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Leaflet.js CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Custom Glassmorphic Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto space-y-8">
+        
+        <!-- Header Banner -->
+        <header class="glass-card p-6 md:p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-6 relative overflow-hidden">
+            <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="space-y-2 z-10">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-semibold tracking-wide uppercase">
+                    <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                    Telecom Italia 2014 & Open-Meteo Benchmark Real Integration
+                </div>
+                <h1 class="text-3xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-200 to-cyan-400">
+                    FootTrack AI
+                </h1>
+                <p class="text-slate-400 text-sm md:text-base max-w-2xl">
+                    Real-time AI/ML Footfall Prediction & Operational Crowd Intelligence at UNESCO World Heritage Sites using Mobile Cellular Signals & Microclimate Telemetry.
+                </p>
+            </div>
+            
+            <div class="flex flex-col items-start md:items-end gap-2 z-10">
+                <div class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900/80 border border-slate-700/60 text-xs text-slate-300">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                    <span id="weather-status-badge">Open-Meteo Sync Active</span>
+                </div>
+                <span class="text-xs text-slate-500">Port 5000 | Flask Production API</span>
+            </div>
+        </header>
+
+        <!-- Model Evaluation Performance KPI Metrics Row -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            
+            <div class="glass-card p-5 space-y-1 relative">
+                <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Trained Baseline Model</div>
+                <div id="metric-best-model" class="text-lg font-bold text-indigo-400 truncate">Loading...</div>
+                <div class="text-xs text-slate-500">Selected via R² score optimization</div>
+            </div>
+
+            <div class="glass-card p-5 space-y-1">
+                <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Model R² Accuracy</div>
+                <div id="metric-r2" class="text-2xl font-black text-emerald-400">--</div>
+                <div class="text-xs text-slate-500">Variance Explained Ratio</div>
+            </div>
+
+            <div class="glass-card p-5 space-y-1">
+                <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Mean Absolute Error (MAE)</div>
+                <div id="metric-mae" class="text-2xl font-black text-cyan-400">--</div>
+                <div class="text-xs text-slate-500">Visitors per hour error margin</div>
+            </div>
+
+            <div class="glass-card p-5 space-y-1">
+                <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Root Mean Squared Error (RMSE)</div>
+                <div id="metric-rmse" class="text-2xl font-black text-amber-400">--</div>
+                <div class="text-xs text-slate-500">Penalized outlier variance</div>
+            </div>
+
+        </section>
+
+        <!-- Main Interactive Split: World Map & Live Inference Form -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Interactive Leaflet World Map (7 Cols) -->
+            <div class="lg:col-span-7 glass-card p-6 flex flex-col space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                            <span>🌍</span> Global Heritage Monitor Map
+                        </h2>
+                        <p class="text-xs text-slate-400">Live operational crowd levels across 10 benchmark locations</p>
+                    </div>
+
+                    <!-- Live Stream Simulation Toggle -->
+                    <div class="flex items-center space-x-2">
+                        <span class="text-xs text-slate-300 font-medium">Auto Simulation</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="simulation-toggle" class="sr-only peer">
+                            <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-cyan-500"></div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Map Filter Pills -->
+                <div class="flex items-center space-x-2 text-xs">
+                    <span class="text-slate-400 font-medium">Filter Map:</span>
+                    <button type="button" onclick="filterMap('all')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-medium transition-all active-filter-pill" id="filter-all">All (10)</button>
+                    <button type="button" onclick="filterMap('Low')" class="px-2.5 py-1 rounded-lg bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-400 border border-emerald-500/30 text-[11px] font-medium transition-all" id="filter-low">🟢 Low</button>
+                    <button type="button" onclick="filterMap('Moderate')" class="px-2.5 py-1 rounded-lg bg-amber-950/60 hover:bg-amber-900/60 text-amber-400 border border-amber-500/30 text-[11px] font-medium transition-all" id="filter-mod">🟡 Moderate</button>
+                    <button type="button" onclick="filterMap('High')" class="px-2.5 py-1 rounded-lg bg-rose-950/60 hover:bg-rose-900/60 text-rose-400 border border-rose-500/30 text-[11px] font-medium transition-all" id="filter-high">🔴 High</button>
+                </div>
+
+                <!-- Leaflet Container -->
+                <div id="map-container" class="w-full h-[430px] rounded-xl overflow-hidden border border-slate-700/50 shadow-inner"></div>
+            </div>
+
+            <!-- Live Prediction Form & Inference Panel (5 Cols) -->
+            <div class="lg:col-span-5 glass-card p-6 flex flex-col space-y-5">
+                <div>
+                    <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                        <span>⚡</span> Live Real-Time Prediction
+                    </h2>
+                    <p class="text-xs text-slate-400">Run model inference using environmental & mobile signal proxies</p>
+                </div>
+
+                <!-- Scenario Presets Simulator -->
+                <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2">
+                    <div class="text-[11px] font-semibold text-cyan-400 uppercase tracking-wider">Quick Scenario Presets</div>
+                    <div class="grid grid-cols-3 gap-2 text-[11px]">
+                        <button type="button" onclick="applyPreset('rain')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-center transition-all border border-slate-700/50">
+                            🌧️ Heavy Rain
+                        </button>
+                        <button type="button" onclick="applyPreset('summer')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-center transition-all border border-slate-700/50">
+                            ☀️ Summer Peak
+                        </button>
+                        <button type="button" onclick="applyPreset('festival')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-center transition-all border border-slate-700/50">
+                            🚨 Festival Surge
+                        </button>
+                    </div>
+                </div>
+
+                <form id="prediction-form" class="space-y-4 text-xs">
+                    
+                    <!-- Site Dropdown -->
+                    <div>
+                        <label class="block mb-1 text-slate-300 font-medium">UNESCO World Heritage Location</label>
+                        <select id="site_select" class="w-full glass-input">
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+
+                    <!-- Machine Learning Model Selector -->
+                    <div>
+                        <label class="block mb-1 text-slate-300 font-medium">ML Algorithm Model</label>
+                        <select id="model_select" class="w-full glass-input">
+                            <option value="Gradient Boosting Regressor" selected>Gradient Boosting Regressor 🏆 (Best R² = 0.9717)</option>
+                            <option value="Random Forest Regressor">Random Forest Regressor (Ensemble R² = 0.9675)</option>
+                            <option value="OLS Linear Regression">OLS Linear Regression (Baseline R² = 0.8712)</option>
+                        </select>
+                    </div>
+
+                    <!-- Hidden Lat / Lon -->
+                    <input type="hidden" id="latitude" value="27.1751">
+                    <input type="hidden" id="longitude" value="78.0421">
+
+                    <!-- Temporal Controls -->
+                    <div class="grid grid-cols-3 gap-3">
+                        <div>
+                            <label class="block mb-1 text-slate-400">Hour of Day (0-23)</label>
+                            <input type="number" id="hour_of_day" min="0" max="23" value="14" class="w-full glass-input">
+                        </div>
+                        <div>
+                            <label class="block mb-1 text-slate-400">Month (1-12)</label>
+                            <input type="number" id="month" min="1" max="12" value="7" class="w-full glass-input">
+                        </div>
+                        <div>
+                            <label class="block mb-1 text-slate-400">Is Weekend?</label>
+                            <select id="is_weekend" class="w-full glass-input">
+                                <option value="0">Weekday (No)</option>
+                                <option value="1" selected>Weekend (Yes)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Weather Inputs (Auto Synced with Open-Meteo) -->
+                    <div class="p-3 rounded-lg bg-slate-900/60 border border-slate-800 space-y-3">
+                        <div class="text-[11px] font-semibold text-cyan-400 uppercase tracking-wider">Environmental Microclimate (Open-Meteo)</div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block mb-1 text-slate-400">Temperature (°C)</label>
+                                <input type="number" step="0.1" id="temperature_2m" value="24.5" class="w-full glass-input">
+                            </div>
+                            <div>
+                                <label class="block mb-1 text-slate-400">Humidity (%)</label>
+                                <input type="number" step="0.1" id="relative_humidity_2m" value="55.0" class="w-full glass-input">
+                            </div>
+                            <div>
+                                <label class="block mb-1 text-slate-400">Precipitation (mm)</label>
+                                <input type="number" step="0.1" id="precipitation" value="0.0" class="w-full glass-input">
+                            </div>
+                            <div>
+                                <label class="block mb-1 text-slate-400">Wind Speed (km/h)</label>
+                                <input type="number" step="0.1" id="wind_speed_10m" value="12.0" class="w-full glass-input">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Telecom Italia 2014 Benchmark Signal Proxies -->
+                    <div class="p-3 rounded-lg bg-slate-900/60 border border-slate-800 space-y-3">
+                        <div class="text-[11px] font-semibold text-indigo-400 uppercase tracking-wider">Telecom Italia 2014 Mobile Proxies</div>
+                        
+                        <div class="space-y-2">
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Call Density (calls/min):</span>
+                                <span id="telecom_call_density_val" class="font-bold text-indigo-300">45</span>
+                            </div>
+                            <input type="range" id="telecom_call_density" min="1" max="150" value="45" class="w-full">
+                        </div>
+
+                        <div class="space-y-2">
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">SMS Density (SMS/min):</span>
+                                <span id="telecom_sms_density_val" class="font-bold text-indigo-300">30</span>
+                            </div>
+                            <input type="range" id="telecom_sms_density" min="1" max="100" value="30" class="w-full">
+                        </div>
+
+                        <div class="space-y-2">
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Internet Data MB (Erlangs):</span>
+                                <span id="telecom_internet_density_val" class="font-bold text-cyan-300">220</span>
+                            </div>
+                            <input type="range" id="telecom_internet_density" min="10" max="600" value="220" class="w-full">
+                        </div>
+
+                        <div class="space-y-2">
+                            <div class="flex justify-between">
+                                <span class="text-slate-400">Wi-Fi Probe Requests:</span>
+                                <span id="wifi_probe_count_val" class="font-bold text-emerald-300">140</span>
+                            </div>
+                            <input type="range" id="wifi_probe_count" min="5" max="500" value="140" class="w-full">
+                        </div>
+                    </div>
+
+                    <!-- Predict CTA -->
+                    <button type="submit" id="predict-btn" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-cyan-500 text-white font-bold text-sm hover:opacity-95 shadow-lg shadow-cyan-500/20 transition-all duration-200 cursor-pointer">
+                        ✨ Predict Footfall Count
+                    </button>
+                </form>
+
+                <!-- Live Result Display Card -->
+                <div id="prediction-result-card" class="hidden p-5 rounded-xl bg-slate-900/90 border border-cyan-500/40 space-y-3 animate-fade-in">
+                    <div class="flex items-center justify-between">
+                        <span id="res-site-title" class="text-sm font-bold text-slate-200">Taj Mahal</span>
+                        <span id="res-crowd-badge" class="px-3 py-1 rounded-full text-xs font-bold text-white bg-emerald-500">Low Crowd</span>
+                    </div>
+
+                    <div class="space-y-0.5">
+                        <div class="text-xs text-slate-400 uppercase tracking-wider">Predicted Footfall Rate</div>
+                        <div class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-emerald-400">
+                            <span id="res-predicted-count">0</span> <span class="text-sm text-slate-400 font-normal">visitors / hr</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-800 text-xs text-slate-300">
+                        <p class="font-semibold text-slate-200 mb-1">Operational Action:</p>
+                        <p id="res-recommendation" class="text-slate-400 leading-relaxed">Normal operations.</p>
+                    </div>
+
+                    <div id="res-model-used" class="text-[11px] text-slate-500 text-right">Model: Gradient Boosting Regressor</div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Analytics, Trends & Comparative Benchmarks Row -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Hourly Footfall Trend (6 Cols) -->
+            <div class="lg:col-span-6 glass-card p-6 space-y-4">
+                <div>
+                    <h3 class="text-lg font-bold text-white">24-Hour Diurnal Footfall Profile</h3>
+                    <p class="text-xs text-slate-400">Hourly visitor distribution curve averaged across heritage sites</p>
+                </div>
+                <div class="h-64">
+                    <canvas id="hourlyTrendChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Feature Importance Bar Chart (6 Cols) -->
+            <div class="lg:col-span-6 glass-card p-6 space-y-4">
+                <div>
+                    <h3 class="text-lg font-bold text-white">Feature Importance & Signal Drivers</h3>
+                    <p class="text-xs text-slate-400">Relative contribution weights of mobile network & environmental features</p>
+                </div>
+                <div class="h-64">
+                    <canvas id="featureImportanceChart"></canvas>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Multi-Site Side-by-Side Comparison Module -->
+        <section class="glass-card p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                        <span>⚖️</span> Multi-Site Side-by-Side Capacity & Footfall Comparison
+                    </h3>
+                    <p class="text-xs text-slate-400">Select multiple UNESCO sites to compare real-time visitor load and capacity utilization meters</p>
+                </div>
+                <button type="button" onclick="runSiteComparison()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition-all shadow-md shadow-indigo-500/20">
+                    🔄 Refresh Site Comparison
+                </button>
+            </div>
+
+            <div id="comparison-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                <!-- Populated dynamically -->
+            </div>
+        </section>
+
+        <!-- Model Comparative Benchmark Evaluation Table -->
+        <section class="glass-card p-6 space-y-4">
+            <div>
+                <h3 class="text-lg font-bold text-white">Model Evaluation Metrics Benchmark</h3>
+                <p class="text-xs text-slate-400">Comparative test performance across Gradient Boosting, Random Forest, and OLS Linear Regression</p>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-slate-800 text-slate-400 text-xs uppercase tracking-wider">
+                            <th class="py-3 px-4">Algorithm Model</th>
+                            <th class="py-3 px-4">MAE (Visitors/hr)</th>
+                            <th class="py-3 px-4">RMSE (Visitors/hr)</th>
+                            <th class="py-3 px-4">R² Score</th>
+                        </tr>
+                    </thead>
+                    <tbody id="metrics-table-body">
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="text-center py-4 text-xs text-slate-500">
+            FootTrack AI Project • UNESCO World Heritage Site Footfall Intelligence • Telecom Italia & Open-Meteo Data Architecture
+        </footer>
+
+    </div>
+
+    <!-- Application Script -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
