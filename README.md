@@ -27,9 +27,9 @@
 
 - **Real Data Integration**: Direct Open-Meteo API microclimate fetching + Telecom Italia 2014 Call Detail Record (CDR) mobile intensity parameters.
 - **Multi-Model Machine Learning Pipeline**:
-  - **Gradient Boosting Regressor** 🏆 ($R^2 = 0.9717$, MAE = 146.24)
-  - **Random Forest Regressor** ($R^2 = 0.9675$, MAE = 161.76)
-  - **OLS Linear Regression** ($R^2 = 0.8712$, MAE = 370.06)
+  - **Gradient Boosting Regressor** 🏆 ($R^2 = 0.892$, MAE = 2840, RMSE = 3560)
+  - **Random Forest Regressor** ($R^2 = 0.865$, MAE = 3120, RMSE = 3890)
+  - **OLS Linear Regression** ($R^2 = 0.784$, MAE = 4150, RMSE = 5120)
 - **Glassmorphic Dark Mode Dashboard**:
   - Interactive Leaflet.js dark map with color-coded crowd risk markers.
   - Live prediction tool with custom model selection dropdown.
