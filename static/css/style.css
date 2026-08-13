@@ -1,30 +1,24 @@
-/* FootTrack AI - Light White Neomorphic UI/UX Design System */
+/* FootTrack AI - Bento & Minimalist Design System */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
 
 :root {
-  --bg-light: #eef2f6;
-  --bg-card: #f8fafc;
-  --neo-shadow-dark: #d1d9e6;
-  --neo-shadow-light: #ffffff;
-  --text-main: #1e293b;
+  --bg-main: #f8fafc;
+  --card-bg: #ffffff;
+  --border-color: rgba(226, 232, 240, 0.8);
+  --text-main: #0f172a;
   --text-muted: #64748b;
   --accent-cyan: #0891b2;
   --accent-indigo: #4f46e5;
   --accent-violet: #7c3aed;
-  --accent-emerald: #059669;
-  --accent-amber: #d97706;
-  --accent-rose: #e11d48;
+  --accent-emerald: #10b981;
+  --accent-amber: #f59e0b;
+  --accent-rose: #ef4444;
 }
 
 body {
   font-family: 'Inter', sans-serif;
-  background-color: var(--bg-light);
+  background-color: var(--bg-main);
   color: var(--text-main);
-  background-image: 
-    radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.08) 0px, transparent 50%),
-    radial-gradient(at 100% 0%, rgba(8, 145, 178, 0.08) 0px, transparent 50%),
-    radial-gradient(at 50% 100%, rgba(124, 58, 237, 0.06) 0px, transparent 50%);
-  background-attachment: fixed;
   min-height: 100vh;
 }
 
@@ -32,63 +26,54 @@ h1, h2, h3, h4, h5, .font-heading {
   font-family: 'Outfit', sans-serif;
 }
 
-/* Light Neomorphic Card (Extruded Soft Dual Shadow) */
-.glass-card, .neo-card {
-  background: #f8fafc;
+/* Bento Grid Cards */
+.bento-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
   border-radius: 1.25rem;
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 
-    9px 9px 18px #d1d9e6, 
-    -9px -9px 18px #ffffff;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.glass-card:hover, .neo-card:hover {
-  box-shadow: 
-    12px 12px 24px #c5d0e0, 
-    -12px -12px 24px #ffffff;
+.bento-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.04), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
 }
 
-/* Neomorphic Inset Input Utility */
-.glass-input, .neo-input {
-  background: #f1f5f9;
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  color: #0f172a;
+/* Minimalist Inputs */
+.bento-input {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: var(--text-main);
   border-radius: 0.75rem;
   padding: 0.625rem 0.875rem;
-  box-shadow: 
-    inset 3px 3px 6px #d1d9e6, 
-    inset -3px -3px 6px #ffffff;
   transition: all 0.2s ease;
 }
 
-.glass-input:focus, .neo-input:focus {
+.bento-input:focus {
   outline: none;
-  border-color: var(--accent-cyan);
-  box-shadow: 
-    inset 4px 4px 8px #c2cbdc, 
-    inset -4px -4px 8px #ffffff,
-    0 0 0 3px rgba(8, 145, 178, 0.2);
+  border-color: var(--accent-indigo);
   background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
 }
 
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #e2e8f0;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
-  border-radius: 4px;
+  border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
 
-/* Pulsing Leaflet Markers for Light Theme */
+/* Pulsing Markers on Light Map */
 .leaflet-marker-icon.custom-pulse-marker {
   display: flex;
   align-items: center;
@@ -96,33 +81,51 @@ h1, h2, h3, h4, h5, .font-heading {
 }
 
 .marker-inner {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  border: 3px solid #ffffff;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+  border: 3.5px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
   position: relative;
 }
 
 .marker-inner::after {
   content: '';
   position: absolute;
-  top: -6px;
-  left: -6px;
-  right: -6px;
-  bottom: -6px;
+  top: -5px;
+  left: -5px;
+  right: -5px;
+  bottom: -5px;
   border-radius: 50%;
   border: 2px solid currentColor;
-  opacity: 0.75;
+  opacity: 0.6;
   animation: pulseRing 2s infinite ease-out;
 }
 
 @keyframes pulseRing {
   0% { transform: scale(0.6); opacity: 0.9; }
-  100% { transform: scale(2.2); opacity: 0; }
+  100% { transform: scale(2.0); opacity: 0; }
 }
 
-/* Neomorphic Range Slider */
+/* Custom sliders to match bento minimalist theme */
 input[type=range] {
-  accent-color: var(--accent-cyan);
+  height: 6px;
+  -webkit-appearance: none;
+  width: 100%;
+  background: #e2e8f0;
+  border-radius: 3px;
+  outline: none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent-indigo);
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  transition: transform 0.1s ease;
+}
+input[type=range]::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
 }

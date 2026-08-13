@@ -42,6 +42,15 @@ function initMap() {
         .catch(err => console.error('Error fetching map data:', err));
 }
 
+function zoomToAll() {
+    if (markersGroup && markersGroup.getLayers().length > 0) {
+        const bounds = L.featureGroup(markersGroup.getLayers()).getBounds();
+        map.fitBounds(bounds, { padding: [40, 40] });
+    } else {
+        map.setView([20.0, 10.0], 2);
+    }
+}
+
 function renderMapMarkers(features) {
     markersGroup.clearLayers();
 
@@ -378,11 +387,15 @@ function filterMap(level) {
     const filterPills = ['filter-all', 'filter-low', 'filter-mod', 'filter-high'];
     filterPills.forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.classList.remove('ring-2', 'ring-cyan-400');
+        if (el) {
+            el.className = "px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 text-[11px] font-semibold transition-all shadow-sm hover:bg-slate-50";
+        }
     });
 
     const activeEl = document.getElementById(`filter-${level === 'all' ? 'all' : level.toLowerCase().substring(0, 3)}`);
-    if (activeEl) activeEl.classList.add('ring-2', 'ring-cyan-400');
+    if (activeEl) {
+        activeEl.className = "px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-700 text-[11px] font-semibold transition-all shadow-sm";
+    }
 
     if (!allMapFeatures || allMapFeatures.length === 0) return;
 
@@ -463,34 +476,34 @@ function runSiteComparison() {
         grid.innerHTML = '';
         data.comparison.forEach(item => {
             const card = document.createElement('div');
-            card.className = 'p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-3';
+            card.className = 'p-5 rounded-2xl bg-white border border-slate-200/70 space-y-3 shadow-sm hover:shadow-md transition-shadow';
             
             card.innerHTML = `
                 <div class="flex items-center justify-between">
                     <div>
-                        <h4 class="font-bold text-white text-sm font-heading">${item.name}</h4>
-                        <span class="text-xs text-slate-400">${item.country}</span>
+                        <h4 class="font-bold text-slate-800 text-sm font-heading">${item.name}</h4>
+                        <span class="text-xs text-slate-400 font-semibold">${item.country}</span>
                     </div>
-                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white" style="background-color: ${item.color};">
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold text-white shadow-sm" style="background-color: ${item.color};">
                         ${item.crowd_level}
                     </span>
                 </div>
 
-                <div class="space-y-1">
-                    <div class="flex justify-between text-xs">
-                        <span class="text-slate-400">Predicted Load:</span>
-                        <span class="font-bold text-cyan-400">${item.predicted_footfall.toLocaleString()} / hr</span>
+                <div class="space-y-1.5">
+                    <div class="flex justify-between text-xs font-semibold">
+                        <span class="text-slate-500">Predicted Load:</span>
+                        <span class="font-bold text-indigo-600">${item.predicted_footfall.toLocaleString()} / hr</span>
                     </div>
-                    <div class="flex justify-between text-xs">
-                        <span class="text-slate-400">Capacity Meter:</span>
-                        <span class="font-bold text-slate-300">${item.utilization_percent}%</span>
+                    <div class="flex justify-between text-xs font-semibold">
+                        <span class="text-slate-500">Capacity Meter:</span>
+                        <span class="font-bold text-slate-700">${item.utilization_percent}%</span>
                     </div>
-                    <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                    <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
                         <div class="h-full rounded-full transition-all duration-700" style="width: ${item.utilization_percent}%; background-color: ${item.color};"></div>
                     </div>
                 </div>
 
-                <div class="text-[11px] text-slate-500 pt-1 border-t border-slate-800/80">
+                <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider pt-2 border-t border-slate-100">
                     Max Capacity Limit: ${item.base_capacity.toLocaleString()} / hr
                 </div>
             `;
