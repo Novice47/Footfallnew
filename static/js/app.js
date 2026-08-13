@@ -25,7 +25,7 @@ function initMap() {
         attributionControl: false
     });
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
         maxZoom: 18,
         subdomains: 'abcd'
     }).addTo(map);
@@ -281,11 +281,11 @@ function renderHourlyTrendChart(hourlyData) {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-                legend: { labels: { color: '#94a3b8', font: { family: 'Inter' } } }
+                legend: { labels: { color: '#475569', font: { family: 'Inter' } } }
             },
             scales: {
-                x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } },
-                y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } }
+                x: { grid: { color: 'rgba(0,0,0,0.06)' }, ticks: { color: '#475569' } },
+                y: { grid: { color: 'rgba(0,0,0,0.06)' }, ticks: { color: '#475569' } }
             }
         }
     });
@@ -311,9 +311,9 @@ function renderFeatureImportanceChart(importances) {
                 label: 'Normalized Relative Feature Weight',
                 data: values,
                 backgroundColor: [
-                    '#6366f1', '#06b6d4', '#10b981', '#f59e0b', '#8b5cf6',
-                    '#ec4899', '#3b82f6', '#14b8a6', '#f43f5e', '#a855f7',
-                    '#0284c7', '#059669', '#d97706'
+                    '#4f46e5', '#0891b2', '#059669', '#d97706', '#7c3aed',
+                    '#db2777', '#2563eb', '#0d9488', '#e11d48', '#9333ea',
+                    '#0284c7', '#16a34a', '#ca8a04'
                 ],
                 borderRadius: 6
             }]
@@ -326,8 +326,8 @@ function renderFeatureImportanceChart(importances) {
                 legend: { display: false }
             },
             scales: {
-                x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } },
-                y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8', font: { size: 11 } } }
+                x: { grid: { color: 'rgba(0,0,0,0.06)' }, ticks: { color: '#475569' } },
+                y: { grid: { color: 'rgba(0,0,0,0.06)' }, ticks: { color: '#475569', font: { size: 11 } } }
             }
         }
     });
