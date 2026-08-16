@@ -2,6 +2,9 @@ import os
 import pickle
 import numpy as np
 import pandas as pd
+import threading
+import time
+import requests
 from flask import Flask, render_template, request, jsonify
 
 app = Flask(__name__, template_folder='templates', static_folder='static')
@@ -11,6 +14,35 @@ MODEL_PATH = os.path.join(BASE_DIR, 'model_pipeline.pkl')
 DATASET_PATH = os.path.join(BASE_DIR, 'footfall_real_dataset.csv')
 
 pipeline_artifact = None
+
+def keep_alive():
+    """Periodically pings the Render service to prevent it from sleeping (spin-down)."""
+    # Render automatically sets RENDER_EXTERNAL_URL to the public HTTPS link (e.g. https://footfallnew-2.onrender.com)
+    url = os.environ.get('RENDER_EXTERNAL_URL')
+    if not url:
+        print("keep_alive: RENDER_EXTERNAL_URL environment variable is not set. Self-pinging disabled.")
+        return
+
+    print(f"keep_alive: Starting background ping thread targeting {url} every 10 minutes.")
+    # Wait 30 seconds for startup
+    time.sleep(30)
+    
+    while True:
+        try:
+            # Send GET request to health endpoint or root path
+            response = requests.get(url, timeout=15)
+            print(f"keep_alive: Self-ping status code = {response.status_code} at {time.strftime('%Y-%m-%d %H:%M:%S')}")
+        except Exception as e:
+            print(f"keep_alive: Self-ping failed: {e}")
+        
+        # Sleep for 10 minutes (600 seconds)
+        time.sleep(600)
+
+# Start keep_alive daemon thread when app starts
+if os.environ.get('RENDER_EXTERNAL_URL'):
+    ping_thread = threading.Thread(target=keep_alive, daemon=True)
+    ping_thread.start()
+
 
 def load_pipeline():
     global pipeline_artifact
