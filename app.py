@@ -17,35 +17,54 @@ pipeline_artifact = None
 
 def keep_alive():
     """Periodically pings the Render service to prevent it from sleeping (spin-down)."""
-    # Render automatically sets RENDER_EXTERNAL_URL to the public HTTPS link (e.g. https://footfallnew-2.onrender.com)
+    # 1. Detect external URL dynamically
     url = os.environ.get('RENDER_EXTERNAL_URL')
     if not url:
-        print("keep_alive: RENDER_EXTERNAL_URL environment variable is not set. Self-pinging disabled.")
-        return
+        service_name = os.environ.get('RENDER_SERVICE_NAME')
+        if service_name:
+            url = f"https://{service_name}.onrender.com"
+        else:
+            # Absolute fallback based on project details
+            url = "https://footfallnew-2.onrender.com"
 
-    print(f"keep_alive: Starting background ping thread targeting {url} every 10 minutes.")
-    # Wait 30 seconds for startup
+    # Ensure URL ends with a clean health endpoint ping path
+    ping_url = f"{url.rstrip('/')}/health"
+    print(f"keep_alive: Starting background ping thread targeting {ping_url} every 10 minutes.")
+    
+    # Wait 30 seconds for initial server boot
     time.sleep(30)
     
     while True:
+        current_time = time.strftime('%Y-%m-%d %H:%M:%S')
+        # Update local health.txt file to show active running state
+        health_file_path = os.path.join(BASE_DIR, 'static', 'health.txt')
         try:
-            # Send GET request to health endpoint or root path
-            response = requests.get(url, timeout=15)
-            print(f"keep_alive: Self-ping status code = {response.status_code} at {time.strftime('%Y-%m-%d %H:%M:%S')}")
+            os.makedirs(os.path.dirname(health_file_path), exist_ok=True)
+            with open(health_file_path, 'w') as f:
+                f.write(f"Healthy as of {current_time} UTC (Background Ping Active)\n")
         except Exception as e:
-            print(f"keep_alive: Self-ping failed: {e}")
+            print(f"keep_alive: Failed to write local health file: {e}")
+
+        try:
+            response = requests.get(ping_url, timeout=15)
+            print(f"keep_alive: Self-ping status code = {response.status_code} at {current_time}")
+        except Exception as e:
+            print(f"keep_alive: Self-ping to {ping_url} failed: {e}")
         
         # Sleep for 10 minutes (600 seconds)
         time.sleep(600)
 
-# Start keep_alive daemon thread when app starts
-if os.environ.get('RENDER_EXTERNAL_URL'):
+# Start keep_alive daemon thread when running on Render or if URL exists
+if os.environ.get('RENDER') == 'true' or os.environ.get('RENDER_EXTERNAL_URL') or os.environ.get('RENDER_SERVICE_NAME'):
     ping_thread = threading.Thread(target=keep_alive, daemon=True)
     ping_thread.start()
 
 
+
 def load_pipeline():
     global pipeline_artifact
+    if pipeline_artifact is not None:
+        return pipeline_artifact
     if os.path.exists(MODEL_PATH):
         try:
             with open(MODEL_PATH, 'rb') as f:
@@ -113,8 +132,29 @@ UNESCO_SITES = [
 
 @app.before_request
 def ensure_pipeline_loaded():
+    # Bypass heavy model pipeline loading for health pings and static file assets
+    if request.endpoint == 'health' or request.path.startswith('/static'):
+        return
     if pipeline_artifact is None:
         load_pipeline()
+
+@app.route('/health', methods=['GET'])
+def health():
+    """Simple health check endpoint that returns HTTP 200 and updates the health file."""
+    health_file_path = os.path.join(BASE_DIR, 'static', 'health.txt')
+    current_time = time.strftime('%Y-%m-%d %H:%M:%S')
+    try:
+        os.makedirs(os.path.dirname(health_file_path), exist_ok=True)
+        with open(health_file_path, 'w') as f:
+            f.write(f"Healthy as of {current_time} UTC (API Health Pinged)\n")
+    except Exception as e:
+        print(f"Failed to update health file: {e}")
+        
+    return jsonify({
+        'status': 'healthy',
+        'timestamp': current_time,
+        'model_loaded': pipeline_artifact is not None
+    }), 200
 
 @app.route('/')
 def index():
