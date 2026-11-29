@@ -37,11 +37,20 @@ def test_all_endpoints():
     res = client.get('/metrics')
     assert res.status_code == 200
     metrics_json = res.get_json()
-    assert 'Gradient Boosting Regressor' in metrics_json['metrics']
-    print(f"[OK] GET /metrics : 200 OK (Model Comparative Benchmark scores verified)")
+    expected_models = [
+        'XGBoost Regressor',
+        'LSTM / Deep Neural Network',
+        'CatBoost Regressor',
+        'Gradient Boosting Regressor',
+        'Random Forest Regressor',
+        'OLS Linear Regression',
+    ]
+    for model_name in expected_models:
+        assert model_name in metrics_json['metrics'], f"Missing metrics for {model_name}"
+    print(f"[OK] GET /metrics : 200 OK (All {len(expected_models)} models' benchmark scores verified)")
 
-    # 5. POST /predict (Test with all 3 model options)
-    for model_choice in ['Gradient Boosting Regressor', 'Random Forest Regressor', 'OLS Linear Regression']:
+    # 5. POST /predict (Test with all 6 model options)
+    for model_choice in expected_models:
         sample_payload = {
             'site_name': 'Taj Mahal',
             'model_name': model_choice,

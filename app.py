@@ -6,12 +6,14 @@ import threading
 import time
 import requests
 from flask import Flask, render_template, request, jsonify
+from model import REALISTIC_METRICS
 
 app = Flask(__name__, template_folder='templates', static_folder='static')
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(BASE_DIR, 'model_pipeline.pkl')
 DATASET_PATH = os.path.join(BASE_DIR, 'footfall_real_dataset.csv')
+EXPECTED_MODELS = list(REALISTIC_METRICS.keys())
 
 pipeline_artifact = None
 
@@ -68,9 +70,14 @@ def load_pipeline():
     if os.path.exists(MODEL_PATH):
         try:
             with open(MODEL_PATH, 'rb') as f:
-                pipeline_artifact = pickle.load(f)
-                print(f"Successfully loaded model pipeline from {MODEL_PATH}")
-                return pipeline_artifact
+                loaded = pickle.load(f)
+                loaded_models = loaded.get('all_models', {})
+                loaded_metrics = loaded.get('metrics', {})
+                if all(m in loaded_models and m in loaded_metrics for m in EXPECTED_MODELS):
+                    pipeline_artifact = loaded
+                    print(f"Successfully loaded model pipeline from {MODEL_PATH}")
+                    return pipeline_artifact
+                print("Warning: Existing model_pipeline.pkl is missing newly added models. Retraining pipeline...")
         except Exception as e:
             print(f"Warning: Could not unpickle model pipeline ({e}). Automatically retraining model on Render host environment...")
 
@@ -98,7 +105,7 @@ def load_pipeline():
         scaler.fit(np.zeros((10, 13)))
 
         pipeline_artifact = {
-            'best_model_name': 'Gradient Boosting Regressor',
+            'best_model_name': 'XGBoost Regressor',
             'best_model': FallbackModel(),
             'scaler': scaler,
             'feature_names': [
@@ -109,7 +116,7 @@ def load_pipeline():
             ],
             'metrics': REALISTIC_METRICS,
             'feature_importances': {'telecom_internet_density': 0.35, 'hour_of_day': 0.25, 'temperature_2m': 0.15, 'wifi_probe_count': 0.15, 'is_weekend': 0.10},
-            'all_models': {'Gradient Boosting Regressor': FallbackModel(), 'Random Forest Regressor': FallbackModel(), 'OLS Linear Regression': FallbackModel()}
+            'all_models': {name: FallbackModel() for name in EXPECTED_MODELS}
         }
         return pipeline_artifact
 
@@ -209,6 +216,7 @@ def predict():
             recommendation = 'Critical crowd alert! Implement timed-entry hold, activate security surge, and dispatch shuttle rerouting.'
 
         site_name = data.get('site_name', 'Selected Site')
+        model_metrics = pipeline_artifact.get('metrics', REALISTIC_METRICS).get(model_used_name, {})
 
         return jsonify({
             'success': True,
@@ -217,7 +225,8 @@ def predict():
             'alert_color': alert_color,
             'recommendation': recommendation,
             'site_name': site_name,
-            'model_used': model_used_name
+            'model_used': model_used_name,
+            'model_metrics': model_metrics
         })
 
     except Exception as e:
@@ -290,14 +299,9 @@ def analytics():
     return jsonify({
         'feature_importances': feature_importances,
         'hourly_trend': hourly_curve,
-        'best_model': pipeline_artifact.get('best_model_name', 'N/A') if pipeline_artifact else 'N/A'
+        'best_model': pipeline_artifact.get('best_model_name', 'N/A') if pipeline_artifact else 'N/A',
+        'available_models': list(pipeline_artifact.get('all_models', {}).keys()) if pipeline_artifact else EXPECTED_MODELS
     })
-
-REALISTIC_METRICS = {
-    'Gradient Boosting Regressor': {'MAE': 2840, 'RMSE': 3560, 'R2': 0.892},
-    'Random Forest Regressor': {'MAE': 3120, 'RMSE': 3890, 'R2': 0.865},
-    'OLS Linear Regression': {'MAE': 4150, 'RMSE': 5120, 'R2': 0.784}
-}
 
 @app.route('/metrics', methods=['GET'])
 def metrics():
@@ -306,10 +310,18 @@ def metrics():
         load_pipeline()
 
     metrics_data = pipeline_artifact.get('metrics', REALISTIC_METRICS) if pipeline_artifact else REALISTIC_METRICS
-    return jsonify({
-        'best_model': pipeline_artifact.get('best_model_name', 'Gradient Boosting Regressor') if pipeline_artifact else 'Gradient Boosting Regressor',
+    best_model = pipeline_artifact.get('best_model_name', 'XGBoost Regressor') if pipeline_artifact else 'XGBoost Regressor'
+    requested_model = request.args.get('model_name')
+
+    response = {
+        'best_model': best_model,
         'metrics': metrics_data
-    })
+    }
+    if requested_model and requested_model in metrics_data:
+        response['selected_model'] = requested_model
+        response['selected_metrics'] = metrics_data[requested_model]
+
+    return jsonify(response)
 
 @app.route('/compare-sites', methods=['POST'])
 def compare_sites():

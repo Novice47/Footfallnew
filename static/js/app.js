@@ -15,20 +15,35 @@ let markersGroup;
 let hourlyChart;
 let featureChart;
 let sitesData = [];
+let loadedMetrics = {};
+let bestModelName = 'XGBoost Regressor';
 
-// 1. Initialize Leaflet Dark Map
+// 1. Initialize Leaflet Dark Map (Open-source CARTO Dark Matter tiles, no API key required)
 function initMap() {
     map = L.map('map-container', {
         center: [20.0, 10.0],
         zoom: 2,
         zoomControl: true,
-        attributionControl: false
+        attributionControl: true
     });
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-        maxZoom: 18,
+    const cartoDarkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+        maxZoom: 19,
         subdomains: 'abcd'
-    }).addTo(map);
+    });
+
+    let fallbackApplied = false;
+    cartoDarkLayer.on('tileerror', () => {
+        if (fallbackApplied) return;
+        fallbackApplied = true;
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 19
+        }).addTo(map);
+    });
+
+    cartoDarkLayer.addTo(map);
 
     markersGroup = L.layerGroup().addTo(map);
 
@@ -167,6 +182,13 @@ function initPredictionForm() {
         }
     });
 
+    const modelSelect = document.getElementById('model_select');
+    if (modelSelect) {
+        modelSelect.addEventListener('change', (e) => {
+            updateDisplayedModelMetrics(e.target.value);
+        });
+    }
+
     form.addEventListener('submit', (e) => {
         e.preventDefault();
         runPrediction();
@@ -178,7 +200,7 @@ function runPrediction() {
     const selectedOptionText = siteSelect.options[siteSelect.selectedIndex].text;
     const siteName = selectedOptionText.split(' (')[0];
     const modelSelect = document.getElementById('model_select');
-    const modelName = modelSelect ? modelSelect.value : 'Gradient Boosting Regressor';
+    const modelName = modelSelect ? modelSelect.value : 'XGBoost Regressor';
 
     const payload = {
         site_name: siteName,
@@ -240,7 +262,9 @@ function displayPredictionResult(data) {
     crowdBadge.style.backgroundColor = data.alert_color;
 
     recEl.textContent = data.recommendation;
-    modelEl.textContent = `Model: ${data.model_used}`;
+    const m = data.model_metrics || loadedMetrics[data.model_used] || {};
+    const metricSuffix = m.R2 !== undefined ? ` (R²: ${m.R2}, MAE: ${Number(m.MAE).toLocaleString()})` : '';
+    modelEl.textContent = `Model: ${data.model_used}${metricSuffix}`;
 
     resCard.classList.remove('hidden');
     resCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -347,38 +371,64 @@ function loadMetrics() {
     fetch('/metrics')
         .then(res => res.json())
         .then(data => {
-            const metrics = data.metrics || {};
-            const bestModel = data.best_model;
+            loadedMetrics = data.metrics || {};
+            bestModelName = data.best_model || 'XGBoost Regressor';
 
-            const bestMetrics = metrics[bestModel] || {};
-
-            document.getElementById('metric-best-model').textContent = bestModel;
-            document.getElementById('metric-r2').textContent = bestMetrics.R2 !== undefined ? bestMetrics.R2 : 'N/A';
-            document.getElementById('metric-mae').textContent = bestMetrics.MAE !== undefined ? bestMetrics.MAE.toLocaleString() : 'N/A';
-            document.getElementById('metric-rmse').textContent = bestMetrics.RMSE !== undefined ? bestMetrics.RMSE.toLocaleString() : 'N/A';
-
-            // Populate comparative table
-            const tbody = document.getElementById('metrics-table-body');
-            if (!tbody) return;
-
-            tbody.innerHTML = '';
-            for (const [modelName, scores] of Object.entries(metrics)) {
-                const isSelected = modelName === bestModel;
-                const tr = document.createElement('tr');
-                tr.className = `border-b border-gray-800/60 ${isSelected ? 'bg-indigo-900/30' : 'hover:bg-gray-800/30'}`;
-
-                tr.innerHTML = `
-                    <td class="py-3 px-4 text-sm font-medium ${isSelected ? 'text-cyan-400 font-semibold' : 'text-gray-300'}">
-                        ${modelName} ${isSelected ? '🏆 (Selected)' : ''}
-                    </td>
-                    <td class="py-3 px-4 text-sm text-gray-300">${scores.MAE}</td>
-                    <td class="py-3 px-4 text-sm text-gray-300">${scores.RMSE}</td>
-                    <td class="py-3 px-4 text-sm font-semibold ${isSelected ? 'text-emerald-400' : 'text-gray-300'}">${scores.R2}</td>
-                `;
-                tbody.appendChild(tr);
-            }
+            const modelSelect = document.getElementById('model_select');
+            const activeModel = (modelSelect && loadedMetrics[modelSelect.value]) ? modelSelect.value : bestModelName;
+            updateDisplayedModelMetrics(activeModel);
         })
         .catch(err => console.error('Error loading metrics:', err));
+}
+
+function updateDisplayedModelMetrics(modelName) {
+    const scores = loadedMetrics[modelName] || loadedMetrics[bestModelName] || {};
+
+    const bestModelEl = document.getElementById('metric-best-model');
+    const r2El = document.getElementById('metric-r2');
+    const maeEl = document.getElementById('metric-mae');
+    const rmseEl = document.getElementById('metric-rmse');
+
+    if (bestModelEl) bestModelEl.textContent = modelName;
+    if (r2El) r2El.textContent = scores.R2 !== undefined ? scores.R2 : 'N/A';
+    if (maeEl) maeEl.textContent = scores.MAE !== undefined ? Number(scores.MAE).toLocaleString() : 'N/A';
+    if (rmseEl) rmseEl.textContent = scores.RMSE !== undefined ? Number(scores.RMSE).toLocaleString() : 'N/A';
+
+    const inlineR2 = document.getElementById('inline-metric-r2');
+    const inlineMae = document.getElementById('inline-metric-mae');
+    const inlineRmse = document.getElementById('inline-metric-rmse');
+    if (inlineR2) inlineR2.textContent = scores.R2 !== undefined ? scores.R2 : 'N/A';
+    if (inlineMae) inlineMae.textContent = scores.MAE !== undefined ? Number(scores.MAE).toLocaleString() : 'N/A';
+    if (inlineRmse) inlineRmse.textContent = scores.RMSE !== undefined ? Number(scores.RMSE).toLocaleString() : 'N/A';
+
+    renderMetricsTable(loadedMetrics, modelName);
+}
+
+function renderMetricsTable(metrics, activeModel) {
+    const tbody = document.getElementById('metrics-table-body');
+    if (!tbody) return;
+
+    tbody.innerHTML = '';
+    for (const [modelName, scores] of Object.entries(metrics)) {
+        const isSelected = modelName === activeModel;
+        const isBest = modelName === bestModelName;
+        const tr = document.createElement('tr');
+        tr.className = `border-b border-slate-100 transition-colors ${isSelected ? 'bg-indigo-50/80' : 'hover:bg-slate-50'}`;
+
+        const badge = isBest
+            ? ' <span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Best</span>'
+            : (isSelected ? ' <span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">Active</span>' : '');
+
+        tr.innerHTML = `
+            <td class="py-3 px-4 text-sm font-medium ${isSelected ? 'text-indigo-700 font-bold' : 'text-slate-700'}">
+                ${modelName}${badge}
+            </td>
+            <td class="py-3 px-4 text-sm text-slate-600 font-medium">${Number(scores.MAE).toLocaleString()}</td>
+            <td class="py-3 px-4 text-sm text-slate-600 font-medium">${Number(scores.RMSE).toLocaleString()}</td>
+            <td class="py-3 px-4 text-sm font-bold ${isSelected ? 'text-indigo-700' : 'text-slate-700'}">${scores.R2}</td>
+        `;
+        tbody.appendChild(tr);
+    }
 }
 
 // 5. Interactive Map Filtering

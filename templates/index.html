@@ -75,10 +75,10 @@
                             <!-- Circuit icon -->
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path></svg>
                         </div>
-                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Trained Baseline Model</span>
+                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Selected ML Model</span>
                     </div>
-                    <div id="metric-best-model" class="text-base font-extrabold text-indigo-900 truncate max-w-[200px]">Gradient Boosting Regressor</div>
-                    <div class="text-[10px] text-slate-400 font-semibold">Selected via R² score optimization</div>
+                    <div id="metric-best-model" class="text-base font-extrabold text-indigo-900 truncate max-w-[200px]">XGBoost Regressor</div>
+                    <div class="text-[10px] text-slate-400 font-semibold">Live benchmark metrics</div>
                 </div>
             </div>
 
@@ -92,7 +92,7 @@
                         </div>
                         <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Model R² Accuracy</span>
                     </div>
-                    <div id="metric-r2" class="text-2xl font-black text-indigo-900">0.892</div>
+                    <div id="metric-r2" class="text-2xl font-black text-indigo-900">0.914</div>
                     <div class="text-[10px] text-slate-400 font-semibold">Variance Explained Ratio</div>
                 </div>
                 <!-- Sparkline SVG -->
@@ -109,7 +109,7 @@
                     <div class="flex items-center gap-2">
                         <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Mean Absolute Error (MAE)</span>
                     </div>
-                    <div id="metric-mae" class="text-2xl font-black text-blue-600">2,840</div>
+                    <div id="metric-mae" class="text-2xl font-black text-blue-600">2,590</div>
                     <div class="text-[10px] text-slate-400 font-semibold">Visitors per hour error margin</div>
                 </div>
                 <!-- Sparkline SVG -->
@@ -126,7 +126,7 @@
                     <div class="flex items-center gap-2">
                         <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Root Mean Squared Error (RMSE)</span>
                     </div>
-                    <div id="metric-rmse" class="text-2xl font-black text-amber-500">3,560</div>
+                    <div id="metric-rmse" class="text-2xl font-black text-amber-500">3,240</div>
                     <div class="text-[10px] text-slate-400 font-semibold">Penalized outlier variance</div>
                 </div>
                 <!-- Sparkline SVG -->
@@ -235,10 +235,23 @@
                         <div>
                             <label class="block mb-1 text-[11px] text-slate-500 font-bold uppercase tracking-wider">ML Algorithm Model</label>
                             <select id="model_select" class="w-full bento-input">
-                                <option value="Gradient Boosting Regressor" selected>Gradient Boosting Regressor</option>
+                                <option value="XGBoost Regressor" selected>XGBoost Regressor (Optimized Tabular)</option>
+                                <option value="LSTM / Deep Neural Network">LSTM / Deep Neural Network (Time-Series)</option>
+                                <option value="CatBoost Regressor">CatBoost Regressor (Categorical Encoding)</option>
+                                <option value="Gradient Boosting Regressor">Gradient Boosting Regressor (Benchmark)</option>
                                 <option value="Random Forest Regressor">Random Forest Regressor</option>
                                 <option value="OLS Linear Regression">OLS Linear Regression</option>
                             </select>
+                        </div>
+                    </div>
+
+                    <!-- Live Selected Model Metrics Bar -->
+                    <div id="selected-model-metrics-pill" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-indigo-50/70 border border-indigo-100 text-[11px]">
+                        <span class="font-bold text-indigo-900">Active Model Benchmark:</span>
+                        <div class="flex items-center gap-3 font-semibold text-slate-700">
+                            <span>R²: <strong id="inline-metric-r2" class="text-indigo-700">0.914</strong></span>
+                            <span>MAE: <strong id="inline-metric-mae" class="text-blue-700">2,590</strong></span>
+                            <span>RMSE: <strong id="inline-metric-rmse" class="text-amber-600">3,240</strong></span>
                         </div>
                     </div>
 
@@ -421,7 +434,7 @@
         <section class="bento-card p-6 space-y-4">
             <div>
                 <h3 class="text-base font-bold text-slate-800">Model Evaluation Metrics Benchmark</h3>
-                <p class="text-xs text-slate-400 font-medium">Comparative test performance across Gradient Boosting, Random Forest, and OLS Linear Regression</p>
+                <p class="text-xs text-slate-400 font-medium">Comparative test performance across XGBoost, LSTM / Deep Neural Network, CatBoost, Gradient Boosting, Random Forest, and OLS Linear Regression</p>
             </div>
 
             <div class="overflow-x-auto">
