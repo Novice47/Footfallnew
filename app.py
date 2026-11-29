@@ -1,4 +1,5 @@
 import os
+import json
 import pickle
 import numpy as np
 import pandas as pd
@@ -6,17 +7,38 @@ import threading
 import time
 import requests
 from flask import Flask, render_template, request, jsonify
-from model import REALISTIC_METRICS
+from model import MODEL_NAMES
 
 app = Flask(__name__, template_folder='templates', static_folder='static')
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(BASE_DIR, 'model_pipeline.pkl')
+METRICS_PATH = os.path.join(BASE_DIR, 'model_metrics.json')
 DATASET_PATH = os.path.join(BASE_DIR, 'footfall_real_dataset.csv')
-EXPECTED_MODELS = list(REALISTIC_METRICS.keys())
+EXPECTED_MODELS = list(MODEL_NAMES)
 
 pipeline_artifact = None
 pipeline_lock = threading.Lock()
+
+
+def load_metrics_artifact():
+    """Load evaluated metrics from pipeline_artifact or model_metrics.json."""
+    if pipeline_artifact and pipeline_artifact.get('metrics'):
+        return {
+            'best_model': pipeline_artifact.get('best_model_name'),
+            'metrics': pipeline_artifact['metrics']
+        }
+    if os.path.exists(METRICS_PATH):
+        try:
+            with open(METRICS_PATH, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+                return {
+                    'best_model': data.get('best_model'),
+                    'metrics': data.get('metrics', {})
+                }
+        except Exception as e:
+            print(f"Warning: Could not read {METRICS_PATH}: {e}")
+    return {'best_model': None, 'metrics': {}}
 
 def keep_alive():
     """Periodically pings the Render service to prevent it from sleeping (spin-down)."""
@@ -108,8 +130,9 @@ def load_pipeline():
             scaler = StandardScaler()
             scaler.fit(np.zeros((10, 13)))
 
+            metrics_fallback = load_metrics_artifact().get('metrics', {})
             pipeline_artifact = {
-                'best_model_name': 'XGBoost Regressor',
+                'best_model_name': EXPECTED_MODELS[0],
                 'best_model': FallbackModel(),
                 'scaler': scaler,
                 'feature_names': [
@@ -118,7 +141,7 @@ def load_pipeline():
                     'month', 'telecom_call_density', 'telecom_sms_density',
                     'telecom_internet_density', 'wifi_probe_count'
                 ],
-                'metrics': REALISTIC_METRICS,
+                'metrics': metrics_fallback,
                 'feature_importances': {'telecom_internet_density': 0.35, 'hour_of_day': 0.25, 'temperature_2m': 0.15, 'wifi_probe_count': 0.15, 'is_weekend': 0.10},
                 'all_models': {name: FallbackModel() for name in EXPECTED_MODELS}
             }
@@ -220,7 +243,8 @@ def predict():
             recommendation = 'Critical crowd alert! Implement timed-entry hold, activate security surge, and dispatch shuttle rerouting.'
 
         site_name = data.get('site_name', 'Selected Site')
-        model_metrics = pipeline_artifact.get('metrics', REALISTIC_METRICS).get(model_used_name, {})
+        metrics_map = load_metrics_artifact().get('metrics', {})
+        model_metrics = metrics_map.get(model_used_name, {})
 
         return jsonify({
             'success': True,
@@ -309,9 +333,15 @@ def analytics():
 
 @app.route('/metrics', methods=['GET'])
 def metrics():
-    """Returns comparative model performance metrics (MAE, RMSE, R2)."""
-    metrics_data = pipeline_artifact.get('metrics', REALISTIC_METRICS) if pipeline_artifact else REALISTIC_METRICS
-    best_model = pipeline_artifact.get('best_model_name', 'XGBoost Regressor') if pipeline_artifact else 'XGBoost Regressor'
+    """Returns comparative model performance metrics (MAE, RMSE, R2) from evaluated model_metrics.json or active pipeline."""
+    artifact = load_metrics_artifact()
+    metrics_data = artifact.get('metrics', {})
+    if not metrics_data:
+        load_pipeline()
+        artifact = load_metrics_artifact()
+        metrics_data = artifact.get('metrics', {})
+
+    best_model = artifact.get('best_model') or (next(iter(metrics_data)) if metrics_data else None)
     requested_model = request.args.get('model_name')
 
     response = {

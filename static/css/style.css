@@ -73,7 +73,12 @@ h1, h2, h3, h4, h5, .font-heading {
   background: #94a3b8;
 }
 
-/* Pulsing Markers on Light Map */
+/* Keyless Dark Map Theme via OpenStreetMap tiles (keeps markers un-inverted) */
+#map-container .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+}
+
+/* Pulsing Markers on Dark Map */
 .leaflet-marker-icon.custom-pulse-marker {
   display: flex;
   align-items: center;

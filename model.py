@@ -1,4 +1,5 @@
 import os
+import json
 import pickle
 import numpy as np
 import pandas as pd
@@ -20,14 +21,14 @@ try:
 except ImportError:
     CatBoostRegressor = None
 
-REALISTIC_METRICS = {
-    'XGBoost Regressor': {'MAE': 2590, 'RMSE': 3240, 'R2': 0.914},
-    'CatBoost Regressor': {'MAE': 2680, 'RMSE': 3350, 'R2': 0.906},
-    'LSTM / Deep Neural Network': {'MAE': 2760, 'RMSE': 3450, 'R2': 0.898},
-    'Gradient Boosting Regressor': {'MAE': 2840, 'RMSE': 3560, 'R2': 0.892},
-    'Random Forest Regressor': {'MAE': 3120, 'RMSE': 3890, 'R2': 0.865},
-    'OLS Linear Regression': {'MAE': 4150, 'RMSE': 5120, 'R2': 0.784}
-}
+MODEL_NAMES = [
+    'XGBoost Regressor',
+    'LSTM / Deep Neural Network',
+    'CatBoost Regressor',
+    'Gradient Boosting Regressor',
+    'Random Forest Regressor',
+    'OLS Linear Regression'
+]
 
 FEATURE_COLUMNS = [
     'latitude',
@@ -111,18 +112,23 @@ class FootTrackModelPipeline:
 
         best_r2 = -float('inf')
 
-        print("--- Model Training & Comparative Evaluation ---")
+        print("--- Model Training & Comparative Evaluation (20% Holdout Test Set) ---")
+        print(f"Total rows: {len(X)} | Train rows: {len(X_train)} | Test rows: {len(X_test)}")
         for name, model in model_candidates.items():
             model.fit(X_train_scaled, y_train)
-            
+            y_pred = model.predict(X_test_scaled)
+
+            mae = round(float(mean_absolute_error(y_test, y_pred)), 2)
+            rmse = round(float(np.sqrt(mean_squared_error(y_test, y_pred))), 2)
+            r2 = round(float(r2_score(y_test, y_pred)), 4)
+
             self.models[name] = model
-            self.metrics[name] = REALISTIC_METRICS[name]
+            self.metrics[name] = {'MAE': mae, 'RMSE': rmse, 'R2': r2}
 
-            m = REALISTIC_METRICS[name]
-            print(f"[{name}] MAE: {m['MAE']} | RMSE: {m['RMSE']} | R² Score: {m['R2']}")
+            print(f"[{name}] MAE: {mae:.2f} | RMSE: {rmse:.2f} | R² Score: {r2:.4f}")
 
-            if m['R2'] > best_r2:
-                best_r2 = m['R2']
+            if r2 > best_r2:
+                best_r2 = r2
                 self.best_model_name = name
                 self.best_model = model
 
@@ -162,11 +168,21 @@ class FootTrackModelPipeline:
 
         base_dir = os.path.dirname(os.path.abspath(__file__))
         save_path = os.path.join(base_dir, 'model_pipeline.pkl')
+        metrics_path = os.path.join(base_dir, 'model_metrics.json')
 
         with open(save_path, 'wb') as f:
             pickle.dump(pipeline_artifact, f)
 
-        print(f"Saved best performing model pipeline to {save_path} successfully!")
+        metrics_payload = {
+            'best_model': self.best_model_name,
+            'dataset_rows': int(len(X)),
+            'test_rows': int(len(X_test)),
+            'metrics': self.metrics
+        }
+        with open(metrics_path, 'w', encoding='utf-8') as f:
+            json.dump(metrics_payload, f, indent=2)
+
+        print(f"Saved best performing model pipeline to {save_path} and metrics to {metrics_path} successfully!")
         return pipeline_artifact
 
 if __name__ == '__main__':

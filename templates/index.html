@@ -77,7 +77,7 @@
                         </div>
                         <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Selected ML Model</span>
                     </div>
-                    <div id="metric-best-model" class="text-base font-extrabold text-indigo-900 truncate max-w-[200px]">XGBoost Regressor</div>
+                    <div id="metric-best-model" class="text-base font-extrabold text-indigo-900 truncate max-w-[200px]">Loading...</div>
                     <div class="text-[10px] text-slate-400 font-semibold">Live benchmark metrics</div>
                 </div>
             </div>
@@ -92,7 +92,7 @@
                         </div>
                         <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Model R² Accuracy</span>
                     </div>
-                    <div id="metric-r2" class="text-2xl font-black text-indigo-900">0.914</div>
+                    <div id="metric-r2" class="text-2xl font-black text-indigo-900">--</div>
                     <div class="text-[10px] text-slate-400 font-semibold">Variance Explained Ratio</div>
                 </div>
                 <!-- Sparkline SVG -->
@@ -109,7 +109,7 @@
                     <div class="flex items-center gap-2">
                         <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Mean Absolute Error (MAE)</span>
                     </div>
-                    <div id="metric-mae" class="text-2xl font-black text-blue-600">2,590</div>
+                    <div id="metric-mae" class="text-2xl font-black text-blue-600">--</div>
                     <div class="text-[10px] text-slate-400 font-semibold">Visitors per hour error margin</div>
                 </div>
                 <!-- Sparkline SVG -->
@@ -126,7 +126,7 @@
                     <div class="flex items-center gap-2">
                         <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Root Mean Squared Error (RMSE)</span>
                     </div>
-                    <div id="metric-rmse" class="text-2xl font-black text-amber-500">3,240</div>
+                    <div id="metric-rmse" class="text-2xl font-black text-amber-500">--</div>
                     <div class="text-[10px] text-slate-400 font-semibold">Penalized outlier variance</div>
                 </div>
                 <!-- Sparkline SVG -->
@@ -249,9 +249,9 @@
                     <div id="selected-model-metrics-pill" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-indigo-50/70 border border-indigo-100 text-[11px]">
                         <span class="font-bold text-indigo-900">Active Model Benchmark:</span>
                         <div class="flex items-center gap-3 font-semibold text-slate-700">
-                            <span>R²: <strong id="inline-metric-r2" class="text-indigo-700">0.914</strong></span>
-                            <span>MAE: <strong id="inline-metric-mae" class="text-blue-700">2,590</strong></span>
-                            <span>RMSE: <strong id="inline-metric-rmse" class="text-amber-600">3,240</strong></span>
+                            <span>R²: <strong id="inline-metric-r2" class="text-indigo-700">--</strong></span>
+                            <span>MAE: <strong id="inline-metric-mae" class="text-blue-700">--</strong></span>
+                            <span>RMSE: <strong id="inline-metric-rmse" class="text-amber-600">--</strong></span>
                         </div>
                     </div>
 

@@ -18,7 +18,7 @@ let sitesData = [];
 let loadedMetrics = {};
 let bestModelName = 'XGBoost Regressor';
 
-// 1. Initialize Leaflet Dark Map (Open-source CARTO Dark Matter tiles, no API key required)
+// 1. Initialize Leaflet Dark Map (Keyless OpenStreetMap tiles with CSS dark filter)
 function initMap() {
     map = L.map('map-container', {
         center: [20.0, 10.0],
@@ -27,23 +27,10 @@ function initMap() {
         attributionControl: true
     });
 
-    const cartoDarkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        maxZoom: 19,
-        subdomains: 'abcd'
-    });
-
-    let fallbackApplied = false;
-    cartoDarkLayer.on('tileerror', () => {
-        if (fallbackApplied) return;
-        fallbackApplied = true;
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-            maxZoom: 19
-        }).addTo(map);
-    });
-
-    cartoDarkLayer.addTo(map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19
+    }).addTo(map);
 
     markersGroup = L.layerGroup().addTo(map);
 
