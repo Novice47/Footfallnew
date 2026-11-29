@@ -16,6 +16,7 @@ DATASET_PATH = os.path.join(BASE_DIR, 'footfall_real_dataset.csv')
 EXPECTED_MODELS = list(REALISTIC_METRICS.keys())
 
 pipeline_artifact = None
+pipeline_lock = threading.Lock()
 
 def keep_alive():
     """Periodically pings the Render service to prevent it from sleeping (spin-down)."""
@@ -67,61 +68,64 @@ def load_pipeline():
     global pipeline_artifact
     if pipeline_artifact is not None:
         return pipeline_artifact
-    if os.path.exists(MODEL_PATH):
+    with pipeline_lock:
+        if pipeline_artifact is not None:
+            return pipeline_artifact
+        if os.path.exists(MODEL_PATH):
+            try:
+                with open(MODEL_PATH, 'rb') as f:
+                    loaded = pickle.load(f)
+                    loaded_models = loaded.get('all_models', {})
+                    loaded_metrics = loaded.get('metrics', {})
+                    if all(m in loaded_models and m in loaded_metrics for m in EXPECTED_MODELS):
+                        pipeline_artifact = loaded
+                        print(f"Successfully loaded model pipeline from {MODEL_PATH}")
+                        return pipeline_artifact
+                    print("Warning: Existing model_pipeline.pkl is missing newly added models. Retraining pipeline...")
+            except Exception as e:
+                print(f"Warning: Could not unpickle model pipeline ({e}). Automatically retraining model on Render host environment...")
+
         try:
-            with open(MODEL_PATH, 'rb') as f:
-                loaded = pickle.load(f)
-                loaded_models = loaded.get('all_models', {})
-                loaded_metrics = loaded.get('metrics', {})
-                if all(m in loaded_models and m in loaded_metrics for m in EXPECTED_MODELS):
-                    pipeline_artifact = loaded
-                    print(f"Successfully loaded model pipeline from {MODEL_PATH}")
-                    return pipeline_artifact
-                print("Warning: Existing model_pipeline.pkl is missing newly added models. Retraining pipeline...")
-        except Exception as e:
-            print(f"Warning: Could not unpickle model pipeline ({e}). Automatically retraining model on Render host environment...")
+            from data_ingestion import compile_real_dataset
+            from model import FootTrackModelPipeline
 
-    try:
-        from data_ingestion import compile_real_dataset
-        from model import FootTrackModelPipeline
+            if not os.path.exists(DATASET_PATH):
+                compile_real_dataset()
 
-        if not os.path.exists(DATASET_PATH):
-            compile_real_dataset()
+            pipeline = FootTrackModelPipeline(dataset_path=DATASET_PATH)
+            pipeline_artifact = pipeline.train_and_evaluate()
+            print("Successfully auto-retrained and serialized model pipeline on current host environment!")
+            return pipeline_artifact
+        except Exception as err:
+            print(f"Error during auto-retraining: {err}. Initializing safe fallback pipeline...")
+            # Emergency Fallback Predictor to prevent 502 Bad Gateway
+            class FallbackModel:
+                def predict(self, X):
+                    # Returns sensible prediction based on internet density & call density columns
+                    return np.array([2500.0] * len(X))
 
-        pipeline = FootTrackModelPipeline(dataset_path=DATASET_PATH)
-        pipeline_artifact = pipeline.train_and_evaluate()
-        print("Successfully auto-retrained and serialized model pipeline on current host environment!")
-        return pipeline_artifact
-    except Exception as err:
-        print(f"Error during auto-retraining: {err}. Initializing safe fallback pipeline...")
-        # Emergency Fallback Predictor to prevent 502 Bad Gateway
-        class FallbackModel:
-            def predict(self, X):
-                # Returns sensible prediction based on internet density & call density columns
-                return np.array([2500.0] * len(X))
+            from sklearn.preprocessing import StandardScaler
+            scaler = StandardScaler()
+            scaler.fit(np.zeros((10, 13)))
 
-        from sklearn.preprocessing import StandardScaler
-        scaler = StandardScaler()
-        scaler.fit(np.zeros((10, 13)))
+            pipeline_artifact = {
+                'best_model_name': 'XGBoost Regressor',
+                'best_model': FallbackModel(),
+                'scaler': scaler,
+                'feature_names': [
+                    'latitude', 'longitude', 'temperature_2m', 'relative_humidity_2m',
+                    'precipitation', 'wind_speed_10m', 'is_weekend', 'hour_of_day',
+                    'month', 'telecom_call_density', 'telecom_sms_density',
+                    'telecom_internet_density', 'wifi_probe_count'
+                ],
+                'metrics': REALISTIC_METRICS,
+                'feature_importances': {'telecom_internet_density': 0.35, 'hour_of_day': 0.25, 'temperature_2m': 0.15, 'wifi_probe_count': 0.15, 'is_weekend': 0.10},
+                'all_models': {name: FallbackModel() for name in EXPECTED_MODELS}
+            }
+            return pipeline_artifact
 
-        pipeline_artifact = {
-            'best_model_name': 'XGBoost Regressor',
-            'best_model': FallbackModel(),
-            'scaler': scaler,
-            'feature_names': [
-                'latitude', 'longitude', 'temperature_2m', 'relative_humidity_2m',
-                'precipitation', 'wind_speed_10m', 'is_weekend', 'hour_of_day',
-                'month', 'telecom_call_density', 'telecom_sms_density',
-                'telecom_internet_density', 'wifi_probe_count'
-            ],
-            'metrics': REALISTIC_METRICS,
-            'feature_importances': {'telecom_internet_density': 0.35, 'hour_of_day': 0.25, 'temperature_2m': 0.15, 'wifi_probe_count': 0.15, 'is_weekend': 0.10},
-            'all_models': {name: FallbackModel() for name in EXPECTED_MODELS}
-        }
-        return pipeline_artifact
-
-# Load pipeline at startup when Gunicorn imports app
-load_pipeline()
+# Warm up pipeline in background so Gunicorn binds $PORT immediately on Render
+threading.Thread(target=load_pipeline, daemon=True).start()
 
 # 10 UNESCO Sites Metadata & Coordinates
 UNESCO_SITES = [
@@ -139,8 +143,8 @@ UNESCO_SITES = [
 
 @app.before_request
 def ensure_pipeline_loaded():
-    # Bypass heavy model pipeline loading for health pings and static file assets
-    if request.endpoint == 'health' or request.path.startswith('/static'):
+    # Bypass heavy model pipeline loading for static assets, health pings, index, map, and metrics
+    if request.endpoint in ('health', 'index', 'map_data', 'metrics') or request.path.startswith('/static'):
         return
     if pipeline_artifact is None:
         load_pipeline()
@@ -306,9 +310,6 @@ def analytics():
 @app.route('/metrics', methods=['GET'])
 def metrics():
     """Returns comparative model performance metrics (MAE, RMSE, R2)."""
-    if pipeline_artifact is None:
-        load_pipeline()
-
     metrics_data = pipeline_artifact.get('metrics', REALISTIC_METRICS) if pipeline_artifact else REALISTIC_METRICS
     best_model = pipeline_artifact.get('best_model_name', 'XGBoost Regressor') if pipeline_artifact else 'XGBoost Regressor'
     requested_model = request.args.get('model_name')

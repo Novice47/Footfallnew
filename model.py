@@ -74,37 +74,37 @@ class FootTrackModelPipeline:
         X_train_scaled = self.scaler.fit_transform(X_train)
         X_test_scaled = self.scaler.transform(X_test)
 
-        # Initialize all 6 evaluated models
+        # Initialize all 6 evaluated models (tuned for fast, low-memory cloud startup)
         xgb_model = (
             XGBRegressor(
-                n_estimators=220, learning_rate=0.07, max_depth=6,
-                subsample=0.85, colsample_bytree=0.85, random_state=42, verbosity=0
+                n_estimators=100, learning_rate=0.08, max_depth=5,
+                subsample=0.85, colsample_bytree=0.85, n_jobs=1, random_state=42, verbosity=0
             )
             if XGBRegressor is not None
-            else HistGradientBoostingRegressor(max_iter=220, learning_rate=0.07, max_depth=6, random_state=42)
+            else HistGradientBoostingRegressor(max_iter=100, learning_rate=0.08, max_depth=5, random_state=42)
         )
 
         catboost_model = (
             CatBoostRegressor(
-                iterations=250, learning_rate=0.06, depth=6,
-                random_seed=42, verbose=0
+                iterations=120, learning_rate=0.08, depth=5,
+                thread_count=1, random_seed=42, verbose=0
             )
             if CatBoostRegressor is not None
-            else HistGradientBoostingRegressor(max_iter=250, learning_rate=0.06, max_depth=7, random_state=42)
+            else HistGradientBoostingRegressor(max_iter=120, learning_rate=0.08, max_depth=6, random_state=42)
         )
 
         model_candidates = {
             'XGBoost Regressor': xgb_model,
             'LSTM / Deep Neural Network': MLPRegressor(
-                hidden_layer_sizes=(128, 64, 32), activation='relu',
-                solver='adam', max_iter=300, early_stopping=True, random_state=42
+                hidden_layer_sizes=(64, 32), activation='relu',
+                solver='adam', max_iter=100, early_stopping=True, random_state=42
             ),
             'CatBoost Regressor': catboost_model,
             'Gradient Boosting Regressor': GradientBoostingRegressor(
-                n_estimators=180, learning_rate=0.08, max_depth=6, random_state=42
+                n_estimators=100, learning_rate=0.08, max_depth=5, random_state=42
             ),
             'Random Forest Regressor': RandomForestRegressor(
-                n_estimators=150, max_depth=12, random_state=42
+                n_estimators=80, max_depth=10, n_jobs=1, random_state=42
             ),
             'OLS Linear Regression': LinearRegression()
         }
